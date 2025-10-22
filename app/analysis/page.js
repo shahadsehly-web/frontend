@@ -11,15 +11,21 @@ export default function AnalysisPage() {
   useEffect(() => {
     const saved = localStorage.getItem("analysisData");
     if (saved) {
-      const parsed = JSON.parse(saved);
-      setGvi(parsed.gvi);
-      setOverlay(parsed.overlay);
+      try {
+        const parsed = JSON.parse(saved);
+        setGvi(parsed.gvi);
+        setOverlay(parsed.overlay);
+      } catch (err) {
+        console.error("Error parsing analysis data:", err);
+        router.push("/home");
+      }
     } else {
       router.push("/home");
     }
   }, [router]);
 
-  if (!gvi || !overlay) {
+  // ✅ Fix: check for null instead of falsy (so 0.0 works)
+  if (gvi === null || !overlay) {
     return (
       <main style={styles.main}>
         <p>Loading analysis...</p>
@@ -32,7 +38,6 @@ export default function AnalysisPage() {
     const img = new Image();
     img.src = overlay;
     img.onload = () => {
-      // Make canvas taller to fit text below
       const canvas = document.createElement("canvas");
       const extraHeight = 100;
       canvas.width = img.width;
@@ -40,17 +45,14 @@ export default function AnalysisPage() {
 
       const ctx = canvas.getContext("2d");
 
-      // Draw the analyzed image
       ctx.drawImage(img, 0, 0);
 
-      // Write the text BELOW the image
       const gviText = `Green View Index (GVI): ${(gvi * 100).toFixed(2)}%`;
       ctx.font = `${Math.floor(img.width * 0.05)}px Roboto`;
       ctx.fillStyle = "#2E7D32";
       ctx.textAlign = "center";
       ctx.fillText(gviText, img.width / 2, img.height + 60);
 
-      // Export image as JPG
       const finalImage = canvas.toDataURL("image/jpeg", 0.95);
 
       const link = document.createElement("a");
